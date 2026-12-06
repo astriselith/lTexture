@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
+#include <cmath>
 #include <vector>
 #include <array>
 #include <fstream>
@@ -123,16 +124,32 @@ struct Drawable
 
     uint32_t indexCount = 0;
 
-    vk::raii::Buffer objectUboBuffer{nullptr};
-    vk::raii::DeviceMemory objectUboMemory{nullptr};
-    void *objectUboMapped = nullptr;
+    std::vector<vk::raii::Buffer> objectUboBuffers;
+    std::vector<vk::raii::DeviceMemory> objectUboMemory;
+    std::vector<void *> objectUboMapped;
 
-    vk::raii::DescriptorSet descriptorSet{nullptr};
+    std::vector<vk::raii::DescriptorSet> descriptorSets;
 };
 
 class VulkanApp
 {
 public:
+    ~VulkanApp()
+    {
+        if (static_cast<VkDevice>(*device) != VK_NULL_HANDLE)
+        {
+            VkResult result = vkDeviceWaitIdle(static_cast<VkDevice>(*device));
+            if (result != VK_SUCCESS)
+                std::fprintf(stderr, "vkDeviceWaitIdle falhou durante a limpeza: %d\n", result);
+        }
+
+        if (window)
+        {
+            glfwDestroyWindow(window);
+            glfwTerminate();
+        }
+    }
+
     void run()
     {
         initWindow();
@@ -177,13 +194,14 @@ private:
     vk::raii::CommandPool commandPool{nullptr};
     std::vector<vk::raii::CommandBuffer> commandBuffers;
 
-    std::unique_ptr<Drawable> quad;
+    vk::raii::DescriptorPool descriptorPool{nullptr};
+
+    std::unique_ptr<Drawable> sphere;
 
     std::vector<vk::raii::Buffer> sceneUboBuffers;
     std::vector<vk::raii::DeviceMemory> sceneUboMemory;
     std::vector<void *> sceneUboMapped;
 
-    vk::raii::DescriptorPool descriptorPool{nullptr};
     std::vector<vk::raii::DescriptorSet> sceneDescriptorSets;
 
     vk::raii::Image textureImage{nullptr};
@@ -208,8 +226,8 @@ private:
 
     void initVulkan()
     {
-        quad = std::make_unique<Drawable>();
-        quad->mesh = makeQuadMesh();
+        sphere = std::make_unique<Drawable>();
+        sphere->mesh = Sphere{Vector3::zero(), 1.0}.mesh(32, 64);
 
         createInstance();
         setupDebugMessenger();
@@ -225,10 +243,10 @@ private:
         createFramebuffers();
         createCommandPool();
 
-        createDrawable(*quad);
+        createDrawable(*sphere);
 
         createSceneUniformBuffers();
-        createObjectUniformBuffer(*quad);
+        createObjectUniformBuffers(*sphere);
 
         createTextureImage();
         createTextureImageView();
@@ -236,31 +254,11 @@ private:
 
         createDescriptorPool();
         createSceneDescriptorSets();
-        createObjectDescriptorSet(*quad);
+        createObjectDescriptorSets(*sphere);
         createTextureDescriptorSet();
 
         createCommandBuffers();
         createSyncObjects();
-    }
-
-    static Mesh makeQuadMesh()
-    {
-        Mesh m;
-        m.vertices = {
-            // Vértice 0: Canto Inferior Esquerdo (Y = -1.0) -> V deve ser 1.0
-            Vertex{Vector3{-1.0, -1.0, 0.0}, Vector3{0, 0, 1}, Vector2{0.0, 1.0}, Vector3{1, 1, 1}},
-
-            // Vértice 1: Canto Inferior Direito (Y = -1.0) -> V deve ser 1.0
-            Vertex{Vector3{1.0, -1.0, 0.0}, Vector3{0, 0, 1}, Vector2{1.0, 1.0}, Vector3{1, 1, 1}},
-
-            // Vértice 2: Canto Superior Direito (Y = 1.0) -> V deve ser 0.0
-            Vertex{Vector3{1.0, 1.0, 0.0}, Vector3{0, 0, 1}, Vector2{1.0, 0.0}, Vector3{1, 1, 1}},
-
-            // Vértice 3: Canto Superior Esquerdo (Y = 1.0) -> V deve ser 0.0
-            Vertex{Vector3{-1.0, 1.0, 0.0}, Vector3{0, 0, 1}, Vector2{0.0, 0.0}, Vector3{1, 1, 1}},
-        };
-        m.indices = {0, 1, 2, 0, 2, 3};
-        return m;
     }
 
     void createInstance()
@@ -733,6 +731,7 @@ private:
             .commandBufferCount = 1};
 
         vk::raii::CommandBuffers cmds{device, ai};
+        cmds[0].begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
         return std::move(cmds[0]);
     }
 
@@ -868,28 +867,34 @@ private:
         }
     }
 
-    void createObjectUniformBuffer(Drawable &d)
+    void createObjectUniformBuffers(Drawable &d)
     {
         vk::DeviceSize size = sizeof(ObjectUBO);
 
-        vk::BufferCreateInfo bci{
-            .size = size,
-            .usage = vk::BufferUsageFlagBits::eUniformBuffer,
-            .sharingMode = vk::SharingMode::eExclusive};
+        d.objectUboBuffers.reserve(MAX_FRAMES_IN_FLIGHT);
+        d.objectUboMemory.reserve(MAX_FRAMES_IN_FLIGHT);
+        d.objectUboMapped.resize(MAX_FRAMES_IN_FLIGHT);
 
-        d.objectUboBuffer = vk::raii::Buffer{device, bci};
+        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+        {
+            vk::BufferCreateInfo bci{
+                .size = size,
+                .usage = vk::BufferUsageFlagBits::eUniformBuffer,
+                .sharingMode = vk::SharingMode::eExclusive};
+            d.objectUboBuffers.emplace_back(device, bci);
 
-        auto req = d.objectUboBuffer.getMemoryRequirements();
-        vk::MemoryAllocateInfo mai{
-            .allocationSize = req.size,
-            .memoryTypeIndex = findMemoryType(req.memoryTypeBits,
-                                              vk::MemoryPropertyFlagBits::eHostVisible |
-                                                  vk::MemoryPropertyFlagBits::eHostCoherent)};
+            auto req = d.objectUboBuffers.back().getMemoryRequirements();
+            vk::MemoryAllocateInfo mai{
+                .allocationSize = req.size,
+                .memoryTypeIndex = findMemoryType(req.memoryTypeBits,
+                                                  vk::MemoryPropertyFlagBits::eHostVisible |
+                                                      vk::MemoryPropertyFlagBits::eHostCoherent)};
 
-        d.objectUboMemory = vk::raii::DeviceMemory{device, mai};
-        d.objectUboBuffer.bindMemory(*d.objectUboMemory, 0);
+            d.objectUboMemory.emplace_back(device, mai);
+            d.objectUboBuffers.back().bindMemory(*d.objectUboMemory.back(), 0);
 
-        d.objectUboMapped = d.objectUboMemory.mapMemory(0, size);
+            d.objectUboMapped[i] = d.objectUboMemory.back().mapMemory(0, size);
+        }
     }
 
     void createTextureImage()
@@ -1000,7 +1005,7 @@ private:
     void createDescriptorPool()
     {
         std::array<vk::DescriptorPoolSize, 3> sizes = {{{.type = vk::DescriptorType::eUniformBuffer,
-                                                         .descriptorCount = MAX_FRAMES_IN_FLIGHT + 1},
+                                                         .descriptorCount = 2 * MAX_FRAMES_IN_FLIGHT},
                                                         {.type = vk::DescriptorType::eSampledImage,
                                                          .descriptorCount = 1},
                                                         {.type = vk::DescriptorType::eSampler,
@@ -1008,7 +1013,7 @@ private:
 
         vk::DescriptorPoolCreateInfo ci{
             .flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-            .maxSets = MAX_FRAMES_IN_FLIGHT + 2,
+            .maxSets = 2 * MAX_FRAMES_IN_FLIGHT + 1,
             .poolSizeCount = (uint32_t)sizes.size(),
             .pPoolSizes = sizes.data()};
 
@@ -1044,29 +1049,32 @@ private:
         }
     }
 
-    void createObjectDescriptorSet(Drawable &d)
+    void createObjectDescriptorSets(Drawable &d)
     {
+        std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, *objectSetLayout);
         vk::DescriptorSetAllocateInfo ai{
             .descriptorPool = *descriptorPool,
-            .descriptorSetCount = 1,
-            .pSetLayouts = &*objectSetLayout};
+            .descriptorSetCount = MAX_FRAMES_IN_FLIGHT,
+            .pSetLayouts = layouts.data()};
 
-        auto sets = device.allocateDescriptorSets(ai);
-        d.descriptorSet = std::move(sets[0]);
+        d.descriptorSets = device.allocateDescriptorSets(ai);
 
-        vk::DescriptorBufferInfo bi{
-            .buffer = *d.objectUboBuffer,
-            .offset = 0,
-            .range = sizeof(ObjectUBO)};
+        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+        {
+            vk::DescriptorBufferInfo bi{
+                .buffer = *d.objectUboBuffers[i],
+                .offset = 0,
+                .range = sizeof(ObjectUBO)};
 
-        vk::WriteDescriptorSet w{
-            .dstSet = *d.descriptorSet,
-            .dstBinding = 0,
-            .descriptorCount = 1,
-            .descriptorType = vk::DescriptorType::eUniformBuffer,
-            .pBufferInfo = &bi};
+            vk::WriteDescriptorSet w{
+                .dstSet = *d.descriptorSets[i],
+                .dstBinding = 0,
+                .descriptorCount = 1,
+                .descriptorType = vk::DescriptorType::eUniformBuffer,
+                .pBufferInfo = &bi};
 
-        device.updateDescriptorSets(w, {});
+            device.updateDescriptorSets(w, {});
+        }
     }
 
     void createTextureDescriptorSet()
@@ -1143,18 +1151,20 @@ private:
             swapChainExtent.width / (double)swapChainExtent.height,
             0.1, 20.0);
 
-        SceneUBO scene;
+        SceneUBO scene{};
         mat4ToFloat(view, scene.view);
         mat4ToFloat(proj, scene.proj);
         memcpy(sceneUboMapped[frame], &scene, sizeof(scene));
 
-        Transform t{Vector3::zero(), Quaternion::identity(), Vector3::one()};
+        double angle = std::fmod(time * 0.7, 2.0 * Math::PI);
+        Transform t{Vector3::zero(),
+                    Quaternion::fromAxisAngle(Vector3{0.0, 1.0, 0.0}, angle),
+                    Vector3::one()};
 
         ObjectUBO obj;
         mat4ToFloat(t.toMatrix4(), obj.model);
-        memcpy(quad->objectUboMapped, &obj, sizeof(obj));
+        memcpy(sphere->objectUboMapped[frame], &obj, sizeof(obj));
 
-        (void)time;
     }
 
     void recordCommandBuffer(vk::raii::CommandBuffer &cmd, uint32_t imageIndex)
@@ -1187,13 +1197,13 @@ private:
         cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipelineLayout,
                                0, *sceneDescriptorSets[currentFrame], {});
         cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipelineLayout,
-                               1, *quad->descriptorSet, {});
+                               1, *sphere->descriptorSets[currentFrame], {});
         cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipelineLayout,
                                2, *textureDescriptorSet, {});
 
-        cmd.bindVertexBuffers(0, *quad->vertexBuffer, {0});
-        cmd.bindIndexBuffer(*quad->indexBuffer, 0, vk::IndexType::eUint32);
-        cmd.drawIndexed(quad->indexCount, 1, 0, 0, 0);
+        cmd.bindVertexBuffers(0, *sphere->vertexBuffer, {0});
+        cmd.bindIndexBuffer(*sphere->indexBuffer, 0, vk::IndexType::eUint32);
+        cmd.drawIndexed(sphere->indexCount, 1, 0, 0, 0);
 
         cmd.endRenderPass();
         cmd.end();
@@ -1252,7 +1262,6 @@ private:
             glfwPollEvents();
             drawFrame();
         }
-        device.waitIdle();
     }
 };
 

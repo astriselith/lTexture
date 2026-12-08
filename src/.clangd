@@ -1,0 +1,7 @@
+CompileFlags:
+  Add:
+    - "-std=gnu++17"
+    - "-Wall"
+    - "-Wextra"
+    - "-I../../Geometry/src"
+    - "-I../../Math/src"

@@ -7,7 +7,6 @@ ARFLAGS  := rcs
 SRC_DIR  := src
 BUILD    := build
 LIB      := $(BUILD)/libtexture.a
-TEST     := $(BUILD)/test
 
 MATH_DIR := ../Math/build
 MATH_LIB := $(MATH_DIR)/libmath.a
@@ -33,20 +32,6 @@ $(BUILD)/%.o: $(SRC_DIR)/%.cpp | math
 	@mkdir -p $(@D)
 	@echo "[Texture] compilando $<"
 	@$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
-
-$(TEST): main.cpp $(LIB) | math
-	@mkdir -p $(@D)
-	@echo "[Texture] linkando $(notdir $@)"
-	@$(CXX) $(CXXFLAGS) main.cpp \
-	       -L$(BUILD) -ltexture \
-	       -L$(MATH_DIR) -lmath \
-	       -o $@
-
-test: $(TEST)
-	@echo "[Texture] rodando testes"
-	@./$(TEST)
-
-run: test
 
 clean:
 	@echo "[Texture] limpando $(BUILD)"

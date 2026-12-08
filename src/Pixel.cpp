@@ -1,4 +1,5 @@
 #include "Pixel.hpp"
+#include "Math.hpp"
 
 Pixel::Pixel(PixelFormat fmt)
     : format(fmt), channels(fmt.channelCount(), 0.0)

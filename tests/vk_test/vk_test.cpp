@@ -22,25 +22,17 @@
 #include "Math.hpp"
 #include "Vector2.hpp"
 #include "Vector3.hpp"
-#include "Vector4.hpp"
 #include "Matrix4.hpp"
 #include "Quaternion.hpp"
 
 #include "Vertex.hpp"
 #include "Mesh.hpp"
 #include "Transform.hpp"
-#include "Shape.hpp"
-#include "primitive/Cube.hpp"
 #include "primitive/Sphere.hpp"
-#include "primitive/Plane.hpp"
-#include "primitive/Triangle.hpp"
+
 
 #include "PixelFormat.hpp"
-#include "Pixel.hpp"
-#include "Texel.hpp"
 #include "Image.hpp"
-#include "Sampler.hpp"
-#include "Texture.hpp"
 #include "ImageFile.hpp"
 
 constexpr uint32_t WIDTH = 800;

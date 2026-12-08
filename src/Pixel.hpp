@@ -1,9 +1,7 @@
 #pragma once
 
 #include <vector>
-#include <cstddef>
 #include "PixelFormat.hpp"
-#include "Math.hpp"
 
 class Pixel
 {

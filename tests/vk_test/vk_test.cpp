@@ -76,7 +76,7 @@ struct ObjectUBO
     alignas(16) float model[16];
 };
 
-static std::vector<VkVertex> convertVertices(const std::vector<Vertex> &src)
+static std::vector<VkVertex> convertVertices(const std::vector<VertexF> &src)
 {
     std::vector<VkVertex> out(src.size());
     for (size_t i = 0; i < src.size(); ++i)
@@ -96,17 +96,17 @@ static std::vector<VkVertex> convertVertices(const std::vector<Vertex> &src)
     return out;
 }
 
-static void mat4ToFloat(const Matrix4 &m, float out[16])
+static void mat4ToFloat(const Matrix4F &m, float out[16])
 {
-    double tmp[16];
-    Matrix4::_toArray(m, tmp);
+    float tmp[16];
+    Matrix4F::_toArray(m, tmp);
     for (int i = 0; i < 16; ++i)
         out[i] = static_cast<float>(tmp[i]);
 }
 
 struct Drawable
 {
-    Mesh mesh;
+    MeshF mesh;
 
     vk::raii::Buffer vertexBuffer{nullptr};
     vk::raii::DeviceMemory vertexBufferMemory{nullptr};
@@ -219,7 +219,7 @@ private:
     void initVulkan()
     {
         sphere = std::make_unique<Drawable>();
-        sphere->mesh = Sphere{Vector3::zero(), 1.0}.mesh(32, 64);
+        sphere->mesh = SphereF{Vector3F::zero(), 1.0}.mesh(32, 64);
 
         createInstance();
         setupDebugMessenger();
@@ -1133,12 +1133,12 @@ private:
         auto now = std::chrono::high_resolution_clock::now();
         double time = std::chrono::duration<double>(now - startTime).count();
 
-        Matrix4 view = Matrix4::lookAt(
-            Vector3{0.0, 0.0, 3.0},
-            Vector3{0.0, 0.0, 0.0},
-            Vector3{0.0, 1.0, 0.0});
+        Matrix4F view = Matrix4F::lookAt(
+            Vector3F{0.0, 0.0, 3.0},
+            Vector3F{0.0, 0.0, 0.0},
+            Vector3F{0.0, 1.0, 0.0});
 
-        Matrix4 proj = Matrix4::perspective(
+        Matrix4F proj = Matrix4F::perspective(
             Math::radians(45.0),
             swapChainExtent.width / (double)swapChainExtent.height,
             0.1, 20.0);
@@ -1149,9 +1149,9 @@ private:
         memcpy(sceneUboMapped[frame], &scene, sizeof(scene));
 
         double angle = std::fmod(time * 0.7, 2.0 * Math::PI);
-        Transform t{Vector3::zero(),
-                    Quaternion::fromAxisAngle(Vector3{0.0, 1.0, 0.0}, angle),
-                    Vector3::one()};
+        TransformF t{Vector3F::zero(),
+                    QuaternionF::fromAxisAngle(Vector3F{0.0, 1.0, 0.0}, angle),
+                    Vector3F::one()};
 
         ObjectUBO obj;
         mat4ToFloat(t.toMatrix4(), obj.model);

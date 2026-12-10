@@ -1,6 +1,6 @@
 SHELL    := /bin/bash
 CXX      := g++
-CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -Isrc -I../Math/src
+CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Isrc -I../Math/src
 AR       := ar
 ARFLAGS  := rcs
 

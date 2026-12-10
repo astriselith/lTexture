@@ -18,7 +18,7 @@ GEOMETRY_SRC := $(ROOT)/Geometry/src
 TEXTURE_SRC  := $(ROOT)/Texture/src
 
 CXX      := g++
-CXXFLAGS := -std=c++20 -O2 -Wall -Wextra \
+CXXFLAGS := -std=c++17 -O2 -Wall -Wextra \
             -I$(MATH_SRC) -I$(GEOMETRY_SRC) -I$(TEXTURE_SRC)
 
 SLANGC       := slangc

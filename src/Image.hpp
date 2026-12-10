@@ -40,21 +40,21 @@ public:
     Color color(int x, int y) const;
     void  setColor(int x, int y, const Color& c);
 
-    double getR(int x, int y) const;
-    double getG(int x, int y) const;
-    double getB(int x, int y) const;
-    double getA(int x, int y) const;
+    float getR(int x, int y) const;
+    float getG(int x, int y) const;
+    float getB(int x, int y) const;
+    float getA(int x, int y) const;
 
-    void setR(int x, int y, double v);
-    void setG(int x, int y, double v);
-    void setB(int x, int y, double v);
-    void setA(int x, int y, double v);
+    void setR(int x, int y, float v);
+    void setG(int x, int y, float v);
+    void setB(int x, int y, float v);
+    void setA(int x, int y, float v);
 
     bool operator==(const Image& o) const;
     bool operator!=(const Image& o) const;
 
 private:
     size_t pixelOffset(int x, int y) const;
-    double readChannel(int x, int y, int channelIndex) const;
-    void   writeChannel(int x, int y, int channelIndex, double v);
+    float readChannel(int x, int y, int channelIndex) const;
+    void   writeChannel(int x, int y, int channelIndex, float v);
 };

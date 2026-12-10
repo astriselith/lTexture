@@ -7,51 +7,51 @@ class Pixel
 {
 public:
     PixelFormat         format;
-    std::vector<double> channels;
+    std::vector<float> channels;
 
     Pixel() = default;
     Pixel(PixelFormat fmt);
-    Pixel(PixelFormat fmt, double r);
-    Pixel(PixelFormat fmt, double r, double g);
-    Pixel(PixelFormat fmt, double r, double g, double b);
-    Pixel(PixelFormat fmt, double r, double g, double b, double a);
+    Pixel(PixelFormat fmt, float r);
+    Pixel(PixelFormat fmt, float r, float g);
+    Pixel(PixelFormat fmt, float r, float g, float b);
+    Pixel(PixelFormat fmt, float r, float g, float b, float a);
 
     static void _sum(const Pixel& a, const Pixel& b, Pixel& out);
     static void _sub(const Pixel& a, const Pixel& b, Pixel& out);
-    static void _mul(const Pixel& a, double s, Pixel& out);
+    static void _mul(const Pixel& a, float s, Pixel& out);
     static void _mul(const Pixel& a, const Pixel& b, Pixel& out);
-    static void _div(const Pixel& a, double s, Pixel& out);
-    static void _lerp(const Pixel& a, const Pixel& b, double t, Pixel& out);
+    static void _div(const Pixel& a, float s, Pixel& out);
+    static void _lerp(const Pixel& a, const Pixel& b, float t, Pixel& out);
     static void _clamp(const Pixel& p, Pixel& out);
-    static void _luminance(const Pixel& p, double& out);
+    static void _luminance(const Pixel& p, float& out);
 
     static Pixel sum(const Pixel& a, const Pixel& b);
     static Pixel sub(const Pixel& a, const Pixel& b);
-    static Pixel mul(const Pixel& a, double s);
+    static Pixel mul(const Pixel& a, float s);
     static Pixel mul(const Pixel& a, const Pixel& b);
-    static Pixel div(const Pixel& a, double s);
-    static Pixel lerp(const Pixel& a, const Pixel& b, double t);
+    static Pixel div(const Pixel& a, float s);
+    static Pixel lerp(const Pixel& a, const Pixel& b, float t);
     static Pixel clamp(const Pixel& p);
-    static double luminance(const Pixel& p);
+    static float luminance(const Pixel& p);
 
     Pixel sum(const Pixel& o) const;
     Pixel sub(const Pixel& o) const;
-    Pixel mul(double s) const;
+    Pixel mul(float s) const;
     Pixel mul(const Pixel& o) const;
-    Pixel div(double s) const;
-    Pixel lerp(const Pixel& o, double t) const;
+    Pixel div(float s) const;
+    Pixel lerp(const Pixel& o, float t) const;
     Pixel clamp() const;
-    double luminance() const;
+    float luminance() const;
 
-    double getR() const;
-    double getG() const;
-    double getB() const;
-    double getA() const;
+    float getR() const;
+    float getG() const;
+    float getB() const;
+    float getA() const;
 
-    void setR(double v);
-    void setG(double v);
-    void setB(double v);
-    void setA(double v);
+    void setR(float v);
+    void setG(float v);
+    void setB(float v);
+    void setA(float v);
 
     bool hasR() const;
     bool hasG() const;
@@ -63,16 +63,16 @@ public:
 
     Pixel operator+(const Pixel& o) const;
     Pixel operator-(const Pixel& o) const;
-    Pixel operator*(double s) const;
+    Pixel operator*(float s) const;
     Pixel operator*(const Pixel& o) const;
-    Pixel operator/(double s) const;
+    Pixel operator/(float s) const;
     Pixel operator-() const;
 
     Pixel& operator+=(const Pixel& o);
     Pixel& operator-=(const Pixel& o);
-    Pixel& operator*=(double s);
+    Pixel& operator*=(float s);
     Pixel& operator*=(const Pixel& o);
-    Pixel& operator/=(double s);
+    Pixel& operator/=(float s);
 
     bool operator==(const Pixel& o) const;
     bool operator!=(const Pixel& o) const;

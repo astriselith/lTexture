@@ -17,10 +17,10 @@ public:
     int  height() const;
     bool empty() const;
 
-    Texel sample(double u, double v) const;
+    Texel sample(float u, float v) const;
 
 private:
-    static double wrap(double t, Sampler::WrapMode mode);
-    Texel sampleNearest(double u, double v) const;
-    Texel sampleBilinear(double u, double v) const;
+    static float wrap(float t, Sampler::WrapMode mode);
+    Texel sampleNearest(float u, float v) const;
+    Texel sampleBilinear(float u, float v) const;
 };

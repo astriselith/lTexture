@@ -58,7 +58,7 @@ size_t Image::pixelOffset(int x, int y) const
     return ((size_t)y * (size_t)width + (size_t)x) * (size_t)format.bytesPerPixel();
 }
 
-double Image::readChannel(int x, int y, int channelIndex) const
+float Image::readChannel(int x, int y, int channelIndex) const
 {
     if (channelIndex < 0)
         return 0.0;
@@ -67,7 +67,7 @@ double Image::readChannel(int x, int y, int channelIndex) const
 
     if (!format.isFloatingPoint())
     {
-        return (double)p[channelIndex] / 255.0;
+        return (float)p[channelIndex] / 255.0;
     }
 
     int bpc = format.bytesPerChannel();
@@ -83,7 +83,7 @@ double Image::readChannel(int x, int y, int channelIndex) const
 
         if (exp == 0)
         {
-            double v = (double)mant / 1024.0;
+            float v = (float)mant / 1024.0;
             v *= Math::pow(2.0, -14.0);
             return sign ? -v : v;
         }
@@ -92,8 +92,8 @@ double Image::readChannel(int x, int y, int channelIndex) const
             return mant ? Math::NAN_VALUE : (sign ? -Math::INF : Math::INF);
         }
 
-        double v = 1.0 + (double)mant / 1024.0;
-        v *= Math::pow(2.0, (double)exp - 15.0);
+        float v = 1.0 + (float)mant / 1024.0;
+        v *= Math::pow(2.0, (float)exp - 15.0);
         return sign ? -v : v;
     }
 
@@ -107,13 +107,13 @@ double Image::readChannel(int x, int y, int channelIndex) const
         float f;
         static_assert(sizeof(float) == 4, "float must be 32-bit");
         __builtin_memcpy(&f, &raw, 4);
-        return (double)f;
+        return (float)f;
     }
 
     return 0.0;
 }
 
-void Image::writeChannel(int x, int y, int channelIndex, double v)
+void Image::writeChannel(int x, int y, int channelIndex, float v)
 {
     if (channelIndex < 0)
         return;
@@ -122,7 +122,7 @@ void Image::writeChannel(int x, int y, int channelIndex, double v)
 
     if (!format.isFloatingPoint())
     {
-        double c = Math::clamp(v, 0.0, 1.0);
+        float c = Math::clamp(v, 0.0, 1.0);
         p[channelIndex] = (uint8_t)(c * 255.0 + 0.5);
         return;
     }
@@ -225,15 +225,15 @@ void Image::setColor(int x, int y, const Color& c)
     setTexel(x, y, Texel{c.r, c.g, c.b, c.a});
 }
 
-double Image::getR(int x, int y) const { return readChannel(x, y, format.indexR()); }
-double Image::getG(int x, int y) const { return readChannel(x, y, format.indexG()); }
-double Image::getB(int x, int y) const { return readChannel(x, y, format.indexB()); }
-double Image::getA(int x, int y) const { return readChannel(x, y, format.indexA()); }
+float Image::getR(int x, int y) const { return readChannel(x, y, format.indexR()); }
+float Image::getG(int x, int y) const { return readChannel(x, y, format.indexG()); }
+float Image::getB(int x, int y) const { return readChannel(x, y, format.indexB()); }
+float Image::getA(int x, int y) const { return readChannel(x, y, format.indexA()); }
 
-void Image::setR(int x, int y, double v) { writeChannel(x, y, format.indexR(), v); }
-void Image::setG(int x, int y, double v) { writeChannel(x, y, format.indexG(), v); }
-void Image::setB(int x, int y, double v) { writeChannel(x, y, format.indexB(), v); }
-void Image::setA(int x, int y, double v) { writeChannel(x, y, format.indexA(), v); }
+void Image::setR(int x, int y, float v) { writeChannel(x, y, format.indexR(), v); }
+void Image::setG(int x, int y, float v) { writeChannel(x, y, format.indexG(), v); }
+void Image::setB(int x, int y, float v) { writeChannel(x, y, format.indexB(), v); }
+void Image::setA(int x, int y, float v) { writeChannel(x, y, format.indexA(), v); }
 
 bool Image::operator==(const Image& o) const
 {

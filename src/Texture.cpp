@@ -8,7 +8,7 @@ int  Texture::width() const { return image.width; }
 int  Texture::height() const { return image.height; }
 bool Texture::empty() const { return image.empty(); }
 
-double Texture::wrap(double t, Sampler::WrapMode mode)
+float Texture::wrap(float t, Sampler::WrapMode mode)
 {
     switch (mode.id())
     {
@@ -20,7 +20,7 @@ double Texture::wrap(double t, Sampler::WrapMode mode)
 
         case Sampler::WrapMode::ID_Mirror:
         {
-            double t2 = t - 2.0 * Math::floor(t * 0.5);
+            float t2 = t - 2.0 * Math::floor(t * 0.5);
             return t2 > 1.0 ? 2.0 - t2 : t2;
         }
 
@@ -34,7 +34,7 @@ double Texture::wrap(double t, Sampler::WrapMode mode)
     return t;
 }
 
-Texel Texture::sampleNearest(double u, double v) const
+Texel Texture::sampleNearest(float u, float v) const
 {
     int x = (int)(u * image.width);
     int y = (int)(v * image.height);
@@ -47,18 +47,18 @@ Texel Texture::sampleNearest(double u, double v) const
     return image.texel(x, y);
 }
 
-Texel Texture::sampleBilinear(double u, double v) const
+Texel Texture::sampleBilinear(float u, float v) const
 {
-    double xf = u * image.width  - 0.5;
-    double yf = v * image.height - 0.5;
+    float xf = u * image.width  - 0.5;
+    float yf = v * image.height - 0.5;
 
     int x0 = (int)Math::floor(xf);
     int y0 = (int)Math::floor(yf);
     int x1 = x0 + 1;
     int y1 = y0 + 1;
 
-    double tx = xf - (double)x0;
-    double ty = yf - (double)y0;
+    float tx = xf - (float)x0;
+    float ty = yf - (float)y0;
 
     auto fetch = [&](int x, int y) -> Texel {
         if (x < 0) x = 0;
@@ -79,7 +79,7 @@ Texel Texture::sampleBilinear(double u, double v) const
     return Texel::lerp(top, bot, ty);
 }
 
-Texel Texture::sample(double u, double v) const
+Texel Texture::sample(float u, float v) const
 {
     u = wrap(u, sampler.wrapU);
     v = wrap(v, sampler.wrapV);
